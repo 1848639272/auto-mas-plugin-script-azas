@@ -40,8 +40,8 @@
 **维护者**　[@1848639272](https://github.com/1848639272)
 <!-- maintainers:end -->
 
-欢迎在 [Issues](https://github.com/1848639272/auto-mas-plugin-script-azas/issues) 反馈问题或提出建议。反馈问题时，请附上助手、插件和 AUTO-MAS 的版本及错误提示。
+欢迎在 [Issues](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-azas/issues) 反馈问题或提出建议。反馈问题时，请附上助手、插件和 AUTO-MAS 的版本及错误提示。
 
 感谢 AUTO-MAS 团队提供插件框架与技术支持。
 
-[更新日志](CHANGELOG.md) · [插件源码](https://github.com/1848639272/auto-mas-plugin-script-azas/tree/main/src) · [运行依赖](pyproject.toml) · [插件许可](LICENSE) · [官方模板](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Template)与[模板许可](.github/LICENSE)
+[更新日志](CHANGELOG.md) · [插件源码](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-azas/tree/main/src) · [运行依赖](pyproject.toml) · [插件许可](LICENSE) · [官方模板](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Template)与[模板许可](.github/LICENSE)
