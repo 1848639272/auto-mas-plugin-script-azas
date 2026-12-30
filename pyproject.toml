@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auto-mas-azas-adapter"
+version = "0.1.0"
+description = "在 AUTO-MAS 中运行蔚蓝助手的一条龙任务组，查看每项耗时及执行结果。"
+readme = {file = "README.md", content-type = "text/markdown"}
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "AzurAssistant"}]
+keywords = ["auto-mas-plugin", "auto-mas-id:azas_adapter"]
+dependencies = ["auto-mas-core>=5.10.0b2", "pydantic>=2,<3"]
+
+[project.urls]
+Homepage = "https://azurassistant.com/"
+Repository = "https://github.com/1848639272/auto-mas-plugin-script-azas"
+Documentation = "https://github.com/1848639272/auto-mas-plugin-script-azas#readme"
+Issues = "https://github.com/1848639272/auto-mas-plugin-script-azas/issues"
+Changelog = "https://github.com/1848639272/auto-mas-plugin-script-azas/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pytest>=8", "packaging>=25", "ruff==0.16.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["auto_mas_azas", "auto_mas_azas.*"]
+
+[tool.setuptools.package-data]
+auto_mas_azas = ["auto_mas_icon.png", "i18n/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+src = ["src"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,15 @@
+{
+  "plugins.azas_adapter.script.config.execution_session.label": "実行セッション",
+  "plugins.azas_adapter.script.config.execution_session.target.label": "既定の実行セッション",
+  "plugins.azas_adapter.script.config.execution_session.target.tip": "AzurAssistant はメインデスクトップのみ対応しています。操作できる状態を維持してください。",
+  "plugins.azas_adapter.user.config.info.proxy_status.label": "自動実行の状態",
+  "plugins.azas_adapter.user.config.info.proxy_status.tip": "このアカウントの自動実行状況です。詳細は履歴をご確認ください。",
+  "plugins.azas_adapter.user.config.info.last_result.label": "前回のタスク結果",
+  "plugins.azas_adapter.user.config.info.last_result.tip": "前回の実行の詳細は履歴をご確認ください。",
+  "plugins.azas_adapter.script.config.info.root_path.label": "AzurAssistant のフォルダー",
+  "plugins.azas_adapter.script.config.info.root_path.tip": "AzurAssistant.exe があるローカルフォルダーを選択してください。",
+  "plugins.azas_adapter.script.config.info.minutes.label": "タイムアウト（分）",
+  "plugins.azas_adapter.script.config.info.minutes.tip": "指定時間を過ぎると安全な停止を要求します。1～1440 分で指定してください。",
+  "plugins.azas_adapter.script.config.info.task_group.label": "デイリータスクグループ",
+  "plugins.azas_adapter.script.config.info.task_group.tip": "保存済みのグループを選択します。初期値は既定のグループです。変更後は管理設定を開き直してください。"
+}

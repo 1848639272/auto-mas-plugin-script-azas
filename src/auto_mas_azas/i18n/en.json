@@ -1,0 +1,15 @@
+{
+  "plugins.azas_adapter.script.config.execution_session.label": "Execution session",
+  "plugins.azas_adapter.script.config.execution_session.target.label": "Default execution session",
+  "plugins.azas_adapter.script.config.execution_session.target.tip": "AzurAssistant supports only the main desktop. Keep it interactive.",
+  "plugins.azas_adapter.user.config.info.proxy_status.label": "Automation status",
+  "plugins.azas_adapter.user.config.info.proxy_status.tip": "Automation summary for this account. See History for details.",
+  "plugins.azas_adapter.user.config.info.last_result.label": "Last task result",
+  "plugins.azas_adapter.user.config.info.last_result.tip": "See History for details of the most recent run.",
+  "plugins.azas_adapter.script.config.info.root_path.label": "AzurAssistant folder",
+  "plugins.azas_adapter.script.config.info.root_path.tip": "Select the local folder containing AzurAssistant.exe.",
+  "plugins.azas_adapter.script.config.info.minutes.label": "Timeout (minutes)",
+  "plugins.azas_adapter.script.config.info.minutes.tip": "Request a safe stop after this time. Enter 1 to 1440 minutes.",
+  "plugins.azas_adapter.script.config.info.task_group.label": "Daily task group",
+  "plugins.azas_adapter.script.config.info.task_group.tip": "Choose a saved group. The default group is used initially. Reopen these settings after changing groups in AzurAssistant."
+}

@@ -1,0 +1,15 @@
+{
+  "plugins.azas_adapter.script.config.execution_session.label": "执行会话",
+  "plugins.azas_adapter.script.config.execution_session.target.label": "默认执行会话",
+  "plugins.azas_adapter.script.config.execution_session.target.tip": "蔚蓝助手仅支持主桌面。请保持桌面可交互。",
+  "plugins.azas_adapter.user.config.info.proxy_status.label": "代理状态",
+  "plugins.azas_adapter.user.config.info.proxy_status.tip": "当前账号的代理情况摘要。详细记录请查看「历史记录」。",
+  "plugins.azas_adapter.user.config.info.last_result.label": "上次任务结果",
+  "plugins.azas_adapter.user.config.info.last_result.tip": "查看最近一次托管的详情，请前往「历史记录」。",
+  "plugins.azas_adapter.script.config.info.root_path.label": "蔚蓝助手程序目录",
+  "plugins.azas_adapter.script.config.info.root_path.tip": "选择包含 AzurAssistant.exe 的本机文件夹。",
+  "plugins.azas_adapter.script.config.info.minutes.label": "运行超时（分钟）",
+  "plugins.azas_adapter.script.config.info.minutes.tip": "超过设定时间后请求助手安全停止。可填 1 到 1440 分钟。",
+  "plugins.azas_adapter.script.config.info.task_group.label": "一条龙任务组",
+  "plugins.azas_adapter.script.config.info.task_group.tip": "选择助手已保存的任务组，默认使用「默认任务组」。增删或改名后请重新打开托管设置。"
+}
