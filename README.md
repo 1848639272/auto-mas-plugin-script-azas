@@ -45,3 +45,7 @@
 感谢 AUTO-MAS 团队提供插件框架与技术支持。
 
 [更新日志](CHANGELOG.md) · [插件源码](https://github.com/AUTO-MAS-Project/auto-mas-plugin-script-azas/tree/main/src) · [运行依赖](pyproject.toml) · [插件许可](LICENSE) · [官方模板](https://github.com/AUTO-MAS-Project/AUTO-MAS-Plugin-Template)与[模板许可](.github/LICENSE)
+
+## 更新日志维护
+
+日常改动按 [碎片规则](changelog.d/README.md) 提交，不直接改根日志。发版 PR 由维护者加 `release` 标签，提升版本后运行 `python scripts/changelog.py collect`，把新版本段和已收录碎片的删除一起提交。标签不会触发发布，现有发版方式不变。
