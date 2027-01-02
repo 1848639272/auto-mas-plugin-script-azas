@@ -11,5 +11,5 @@
   "plugins.azas_adapter.script.config.info.minutes.label": "运行超时（分钟）",
   "plugins.azas_adapter.script.config.info.minutes.tip": "超过设定时间后请求助手安全停止。可填 1 到 1440 分钟。",
   "plugins.azas_adapter.script.config.info.task_group.label": "一条龙任务组",
-  "plugins.azas_adapter.script.config.info.task_group.tip": "选择助手已保存的任务组，默认使用「默认任务组」。增删或改名后请重新打开托管设置。"
+  "plugins.azas_adapter.script.config.info.task_group.tip": "默认运行单个任务组。支持轮换的本地助手保存多账号方案后，重新打开设置即可选择整轮。"
 }

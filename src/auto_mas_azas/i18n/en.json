@@ -11,5 +11,5 @@
   "plugins.azas_adapter.script.config.info.minutes.label": "Timeout (minutes)",
   "plugins.azas_adapter.script.config.info.minutes.tip": "Request a safe stop after this time. Enter 1 to 1440 minutes.",
   "plugins.azas_adapter.script.config.info.task_group.label": "Daily task group",
-  "plugins.azas_adapter.script.config.info.task_group.tip": "Choose a saved group. The default group is used initially. Reopen these settings after changing groups in AzurAssistant."
+  "plugins.azas_adapter.script.config.info.task_group.tip": "Run one group by default. To run a saved rotation, reopen these settings after saving the plan in a compatible local assistant."
 }

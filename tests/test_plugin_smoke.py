@@ -103,3 +103,86 @@ def test_report_summary(fields, expected):
     from auto_mas_azas.plugin import task_summary
 
     assert expected in task_summary({"order": 1, "name": "委托", "durationMs": 1500, **fields})
+
+
+def test_rotation_option_and_preflight(tmp_path):
+    from auto_mas_azas.plugin import ROTATION, AzasPlugin, ContractError, Target
+
+    target = Target(tmp_path / "AzurAssistant.exe", tmp_path.resolve())
+    request = SimpleNamespace(query_params={"folder": str(tmp_path)})
+    queue = [{"Included": True}, {"Included": False}, {"Included": True}]
+    data = {"DailyRotation": {"Queue": queue}}
+    settings = tmp_path / "settings.json"
+    assembly = tmp_path / "AzurAssistant.dll"
+    settings.write_text(json.dumps(data), "utf-8")
+    assembly.write_bytes(b"old")
+    with patch.object(Target, "installed", return_value=target):
+        assert len(asyncio.run(AzasPlugin.task_groups(None, request)).data) == 1
+        assembly.write_bytes("--rotation".encode("utf-16-le"))
+        options = asyncio.run(AzasPlugin.task_groups(None, request)).data
+        assert options[1].value == ROTATION and "2 个账号" in options[1].label
+        settings.write_text(json.dumps(dict(data, GameMode="Cloud")), "utf-8")
+        assert len(asyncio.run(AzasPlugin.task_groups(None, request)).data) == 1
+    with patch.object(Target, "request", new_callable=AsyncMock) as query:
+        for count in (None, 0, True, 1, 11):
+            query.return_value = {"rotationCount": count}
+            with pytest.raises(ContractError, match="未启动"):
+                asyncio.run(target.select_group(ROTATION))
+        query.return_value = {"rotationCount": 2}
+        assert asyncio.run(target.select_group(ROTATION)) == ROTATION
+
+
+def test_rotation_history_and_invalid_child():
+    from auto_mas_azas.plugin import ROTATION, ContractError, execution_summary
+    from auto_mas_azas.runtime import validate_rotation, validate_steps
+
+    def row(order, task, status, key):
+        return {
+            "order": order,
+            "name": task,
+            "taskId": task,
+            "status": status,
+            "executionId": key * 32,
+            "durationMs": 3000,
+        }
+
+    child = row(1, "邮件", "success", "a")
+    first = row(1, "rotation-account", "success", "b")
+    first["group"] = {"runId": "d" * 32, "taskGroupId": "e" * 32, "tasks": [child]}
+    tasks = [
+        first,
+        row(2, "rotation-account", "not_started", "c"),
+        row(3, "rotation-finish", "not_started", "f"),
+    ]
+    ids = set()
+    validate_steps(tasks, ids)
+    validate_rotation(tasks, ids)
+    summary, details = execution_summary(
+        {"taskGroupId": ROTATION, "tasks": tasks, "status": "cancelled"}
+    )
+    assert "成功 1/2" in summary and "未开始 1" in summary and "邮件" in details[1]
+    child["status"] = "failed"
+    with pytest.raises(ContractError, match="分组结果矛盾"):
+        validate_rotation(tasks, set())
+    del first["group"]
+    with pytest.raises(ContractError, match="缺少分组结果"):
+        validate_rotation(tasks, set())
+
+
+def test_rotation_starts_only_one_process(tmp_path):
+    from auto_mas_azas.runtime import ROTATION, ContractError, Target, run_daily
+
+    target = Target(tmp_path / "AzurAssistant.exe", tmp_path.resolve())
+    with (
+        patch.object(Target, "request", new_callable=AsyncMock) as query,
+        patch.object(Target, "launch", new_callable=AsyncMock) as launch,
+    ):
+        query.return_value = {"groups": []}
+        with pytest.raises(ContractError, match="未启动"):
+            asyncio.run(run_daily(target, ROTATION))
+        launch.assert_not_awaited()
+        query.return_value = {"rotationCount": 3}
+        launch.side_effect = ContractError("模拟启动")
+        with pytest.raises(ContractError, match="模拟启动"):
+            asyncio.run(run_daily(target, ROTATION))
+        launch.assert_awaited_once_with("--run-daily", "--unattended", "--rotation")

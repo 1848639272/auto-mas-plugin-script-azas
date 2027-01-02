@@ -11,5 +11,5 @@
   "plugins.azas_adapter.script.config.info.minutes.label": "タイムアウト（分）",
   "plugins.azas_adapter.script.config.info.minutes.tip": "指定時間を過ぎると安全な停止を要求します。1～1440 分で指定してください。",
   "plugins.azas_adapter.script.config.info.task_group.label": "デイリータスクグループ",
-  "plugins.azas_adapter.script.config.info.task_group.tip": "保存済みのグループを選択します。初期値は既定のグループです。変更後は管理設定を開き直してください。"
+  "plugins.azas_adapter.script.config.info.task_group.tip": "初期設定では単一グループを実行します。対応するローカル版でローテーションを保存し、この設定を開き直すと選択できます。"
 }

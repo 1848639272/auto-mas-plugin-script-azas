@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auto-mas-azas-adapter"
-version = "0.1.0"
-description = "在 AUTO-MAS 中运行蔚蓝助手的一条龙任务组，查看每项耗时及执行结果。"
+version = "0.2.0"
+description = "在 AUTO-MAS 中运行蔚蓝助手的一条龙任务组或多账号轮换，查看执行明细。"
 readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.12"
 license = "GPL-3.0-only"

@@ -19,6 +19,7 @@ _ACTIVE: dict[Path, asyncio.subprocess.Process | None] = {}
 
 
 DEFAULT_GROUP = "默认任务组"
+ROTATION = "daily-rotation"
 
 
 class ContractError(RuntimeError):
@@ -129,7 +130,7 @@ class Target:
             )
         return cls(exe, data)
 
-    def saved_groups(self):
+    def saved_groups(self, *, include_rotation=False):
         """仅为设置页读取组名和标识。查看设置时不运行目录中的任何程序。"""
         path = self.data / "settings.json"
         if not path.exists() and (self.executable.parent / "payload-files.txt").is_file():
@@ -167,6 +168,15 @@ class Target:
             require(all(ident.lower() != key.lower() for key in groups), "任务组标识冲突")
             groups[ident] = name
         require(DEFAULT_GROUP in groups.values(), "默认任务组不存在")
+        if include_rotation and data.get("GameMode", "Local") == "Local":
+            # 这里只判断是否提供入口。运行前由助手校验所有账号、任务组和结束设置。
+            plan = data.get("DailyRotation")
+            queue = plan.get("Queue") if isinstance(plan, dict) else None
+            if isinstance(queue, list) and 2 <= len(queue) <= 10:
+                count = sum(isinstance(r, dict) and r.get("Included") is True for r in queue)
+                assembly = self.executable.with_name("AzurAssistant.dll")
+                if count >= 2 and "--rotation".encode("utf-16-le") in assembly.read_bytes():
+                    groups[ROTATION] = str(count)
         return groups
 
     async def launch(self, *args):
@@ -194,7 +204,15 @@ class Target:
         return message
 
     async def select_group(self, key):
-        groups = (await self.request("--list-task-groups")).get("groups")
+        response = await self.request("--list-task-groups")
+        if key == ROTATION:
+            count = response.get("rotationCount")
+            require(
+                type(count) is int and 2 <= count <= 10,
+                "请使用支持轮换的本地助手并核对已保存的多账号方案，未启动",
+            )
+            return ROTATION
+        groups = response.get("groups")
         require(
             isinstance(groups, list)
             and all(
@@ -215,6 +233,7 @@ class Target:
         else:
             candidates = [g for g in groups if g["id"] == key]
         require(len(candidates) == 1, "任务组已失效，请在托管设置中重新选择一条龙任务组")
+        require(candidates[0]["id"] != ROTATION, "任务组标识与轮换模式冲突")
         return candidates[0]["id"]
 
     def location(self, header):
@@ -228,6 +247,61 @@ class Target:
             "报告位置异常",
         )
         return path
+
+
+def validate_steps(tasks, ids):
+    for i, task in enumerate(tasks, 1):
+        require(
+            isinstance(task, dict)
+            and type(task.get("order")) is int
+            and task["order"] == i
+            and isinstance(task.get("name"), str)
+            and task["name"].strip()
+            and isinstance(task.get("taskId"), str)
+            and (
+                (type(task.get("durationMs")) is int and task["durationMs"] >= 0)
+                or (task.get("durationMs") is None and task.get("status") != "success")
+            )
+            and task.get("status") in _STATES | {"skipped"}
+            and isinstance(task.get("executionId"), str)
+            and _ID.fullmatch(task["executionId"])
+            and task["executionId"] not in ids
+            and task.get("taskId"),
+            "任务顺序或执行标识异常",
+        )
+        ids.add(task["executionId"])
+
+
+def validate_rotation(tasks, ids):
+    accounts = [t for t in tasks if t["taskId"] == "rotation-account"]
+    kinds = [t["taskId"] for t in tasks]
+    expected = ["rotation-account"] * len(accounts)
+    if kinds[0] == "run-preparation":
+        expected.insert(0, "run-preparation")
+    if kinds[-1] == "rotation-finish":
+        expected.append("rotation-finish")
+    require(kinds == expected and 2 <= len(accounts) <= 10, "轮换账号数量或顺序无效")
+    runs = set()
+    for account in accounts:
+        child = account.get("group")
+        if child is None:
+            require(account["status"] != "success", "轮换缺少分组结果")
+            continue
+        require(
+            isinstance(child, dict)
+            and isinstance(child.get("runId"), str)
+            and _ID.fullmatch(child["runId"])
+            and child["runId"] not in runs
+            and isinstance(child.get("taskGroupId"), str)
+            and child["taskGroupId"]
+            and isinstance(child.get("tasks"), list),
+            "轮换分组报告无效",
+        )
+        runs.add(child["runId"])
+        steps = child["tasks"]
+        validate_steps(steps, ids)
+        if account["status"] == "success":
+            require(steps and all(t["status"] == "success" for t in steps), "分组结果矛盾")
 
 
 def read_report(target, begin, end, group, started, code):
@@ -267,26 +341,9 @@ def read_report(target, begin, end, group, started, code):
         "任务组不一致",
     )
     ids = set()
-    for i, task in enumerate(tasks, 1):
-        require(
-            isinstance(task, dict)
-            and type(task.get("order")) is int
-            and task["order"] == i
-            and isinstance(task.get("name"), str)
-            and task["name"].strip()
-            and isinstance(task.get("taskId"), str)
-            and (
-                (type(task.get("durationMs")) is int and task["durationMs"] >= 0)
-                or (task.get("durationMs") is None and task.get("status") != "success")
-            )
-            and task.get("status") in _STATES | {"skipped"}
-            and isinstance(task.get("executionId"), str)
-            and _ID.fullmatch(task["executionId"])
-            and task["executionId"] not in ids
-            and task.get("taskId"),
-            "任务顺序或执行标识异常",
-        )
-        ids.add(task["executionId"])
+    validate_steps(tasks, ids)
+    if group == ROTATION and tasks:
+        validate_rotation(tasks, ids)
     require((code == 0) == (report["status"] == "success"), "退出结果矛盾")
     if not code:
         require(
@@ -316,7 +373,8 @@ async def run_daily(target, group_key="", *, timeout=7200):
         if stop_requested:
             return
         started = time.time()
-        proc = await target.launch("--run-daily", "--unattended", "--task-group-id", group)
+        selection = ("--rotation",) if group == ROTATION else ("--task-group-id", group)
+        proc = await target.launch("--run-daily", "--unattended", *selection)
         process = proc
         final = None
         rejected = None

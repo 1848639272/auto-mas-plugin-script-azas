@@ -27,7 +27,7 @@ from auto_mas_core.host.utils import is_admin
 from pydantic import Field
 
 from . import runtime
-from .runtime import DEFAULT_GROUP, ContractError, Target, run_daily
+from .runtime import DEFAULT_GROUP, ROTATION, ContractError, Target, run_daily
 
 LABELS = {
     "success": "成功",
@@ -80,7 +80,7 @@ def migrate_selection(payload):
     value = "原账号任务组不一致，请重新选择"
     if len(old) == 1:
         key = old.pop()
-        value = key
+        value = key if key != ROTATION else "请重新选择任务组"
         try:
             groups = Target.installed(info.get("root_path")).saved_groups()
             matches = [ident for ident, name in groups.items() if key in (ident, name)]
@@ -145,6 +145,25 @@ def task_summary(item):
     return f"{line} · {text}" if text else line
 
 
+def execution_summary(result):
+    tasks = result["tasks"]
+    state = LABELS[result["status"]]
+    if result.get("taskGroupId") != ROTATION:
+        return f"蔚蓝助手{state}，共 {len(tasks)} 项", tuple(task_summary(t) for t in tasks)
+    accounts = [t for t in tasks if t["taskId"] == "rotation-account"]
+    done = sum(t["status"] == "success" for t in accounts)
+    waiting = sum(t["status"] == "not_started" for t in accounts)
+    reason = f"多账号轮换成功 {done}/{len(accounts)}"
+    if result["status"] != "success":
+        reason = f"多账号轮换{state}，成功 {done}/{len(accounts)}，未开始 {waiting}"
+    details = []
+    for row in tasks:
+        details.append(task_summary(row))
+        if child := row.get("group"):
+            details.extend("　" + task_summary(t) for t in child["tasks"])
+    return reason, tuple(details)
+
+
 class AzasWorker(AutoProxyWorker):
     async def main_logic(self):
         self.started = datetime.now().astimezone()
@@ -156,8 +175,7 @@ class AzasWorker(AutoProxyWorker):
                 raise ContractError("请以管理员身份运行 AUTO-MAS，助手未启动")
             target = Target.installed(info.root_path)
             result = await run_daily(target, info.task_group, timeout=info.minutes * 60)
-            details = tuple(task_summary(item) for item in result["tasks"])
-            reason = f"蔚蓝助手{LABELS[result['status']]}，共 {len(details)} 项"
+            reason, details = execution_summary(result)
             if result["status"] != "success":
                 code = result.get("reasonCode")
                 reason += {
@@ -216,7 +234,7 @@ class AzasWorker(AutoProxyWorker):
 class AzasExpander(UserExpander[AzasScript]):
     async def check(self):
         if len(self.script_info.users) != 1:
-            return "蔚蓝助手仅运行当前登录账号，请只选择一个用户"
+            return "请选择一个托管用户。多账号轮换由蔚蓝助手按方案执行"
         # 在派发前核对收尾和汇报所用的调用方式，不执行停止、写历史等有副作用的探测。
         user = next(iter(self.script_info.users.values()))
         for owner, method, args, kwargs in (
@@ -264,7 +282,9 @@ class AzasPlugin(ScriptAdapterPlugin):
         folder = request.query_params.get("folder")
         locale = request.query_params.get("locale", "zh").split("_")[0].split("-")[0]
         try:
-            groups = await asyncio.to_thread(lambda: Target.installed(folder).saved_groups())
+            groups = await asyncio.to_thread(
+                lambda: Target.installed(folder).saved_groups(include_rotation=True)
+            )
         except (ContractError, OSError, ValueError, RecursionError):
             message = {
                 "en": "Check the AzurAssistant folder and save your task groups, then retry.",
@@ -273,6 +293,12 @@ class AzasPlugin(ScriptAdapterPlugin):
             return ComboBoxOut(code=400, status="error", message=message, data=[])
         label = {"en": "Default group", "ja": "既定のグループ"}.get(locale, DEFAULT_GROUP)
         options = [ComboBoxItem(value=DEFAULT_GROUP, label=label)]
+        if count := groups.pop(ROTATION, None):
+            title = {
+                "en": f"Saved rotation ({count} accounts)",
+                "ja": f"保存済みのローテーション（{count} アカウント）",
+            }.get(locale, f"多账号轮换（助手已保存方案，{count} 个账号）")
+            options.append(ComboBoxItem(value=ROTATION, label=title))
         for ident, name in sorted(groups.items(), key=lambda item: item[1]):
             if name != DEFAULT_GROUP:
                 options.append(ComboBoxItem(value=ident, label=name))
